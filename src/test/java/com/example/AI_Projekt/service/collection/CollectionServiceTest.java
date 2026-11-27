@@ -1,0 +1,64 @@
+package com.example.AI_Projekt.service.collection;
+
+import com.example.AI_Projekt.entity.AppUser;
+import com.example.AI_Projekt.entity.CollectionItem;
+import com.example.AI_Projekt.repository.AppUserRepo;
+import com.example.AI_Projekt.repository.CollectionItemRepo;
+import com.example.AI_Projekt.service.account.RebrickableLinkService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+/**
+ * PB-15 step 1: plain unit test, no Spring. The repos and the link service are mocks.
+ */
+class CollectionServiceTest {
+
+    private AppUserRepo appUserRepo;
+    private CollectionItemRepo collectionItemRepo;
+    private RebrickableLinkService rebrickableLinkService;
+    private CollectionService service;
+
+    @BeforeEach
+    void setUp() {
+        appUserRepo = mock(AppUserRepo.class);
+        collectionItemRepo = mock(CollectionItemRepo.class);
+        rebrickableLinkService = mock(RebrickableLinkService.class);
+        service = new CollectionService(appUserRepo, collectionItemRepo, rebrickableLinkService);
+
+        AppUser noah = new AppUser();
+        noah.setId(7);
+        when(appUserRepo.findByUsernameIgnoreCase("noah")).thenReturn(Optional.of(noah));
+    }
+
+    @Test
+    void listForReturnsTheItemsOfThatUser() {
+        CollectionItem falcon = new CollectionItem();
+        falcon.setItemRef("75192-1");
+        when(collectionItemRepo.findByUserId(7)).thenReturn(List.of(falcon));
+
+        assertThat(service.listFor("noah")).containsExactly(falcon);
+    }
+
+    @Test
+    void listForUnknownUserThrows() {
+        when(appUserRepo.findByUsernameIgnoreCase("ghost")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.listFor("ghost")).isInstanceOf(RuntimeException.class);
+    }
+
+    @Test
+    void isLinkedPassesTheAnswerThrough() {
+        when(rebrickableLinkService.isLinked("noah")).thenReturn(true);
+
+        assertThat(service.isLinked("noah")).isTrue();
+        assertThat(service.isLinked("other")).isFalse();
+    }
+}
