@@ -26,7 +26,7 @@
         <!-- Logged in: own page and log out (a POST form, so it carries a CSRF token) -->
         <span class="ms-auto" th:if="${username != null}">Logged in as
             <strong th:text="${username}">username</strong></span>
-        <a class="btn btn-primary" th:if="${username != null}" th:href="@{/me}">My page</a>
+        <a class="btn btn-primary" th:if="${username != null}" th:href="@{/account}">My page</a>
         <form method="post" th:action="@{/logout}" th:if="${username != null}">
             <button type="submit" class="btn btn-outline-secondary">Log out</button>
         </form>

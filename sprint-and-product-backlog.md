@@ -131,7 +131,7 @@ relative estimates.
 |----|--------|-----|-------|-----|---------------------|
 | PB-13 | Done | P0 | As a user, I can link my Rebrickable account in settings | 3 | `/me/settings` accepts a Rebrickable username and password and exchanges them for a user token (`POST /users/_token/`). The password is never stored or logged. Wrong credentials give a clear message and no link. Token encrypted with AES-GCM (key from env). Token never shown or logged. Link can be removed. Linking is optional; the account works without it. WireMock test for success and wrong credentials. Unit test for token encryption. |
 | PB-14 | Done | P0 | As a user, my Rebrickable collection is imported | 4 | Only available with a linked account. Import pulls the user's sets and parts into `collection_item`. Re-import updates, does not duplicate. Errors shown on `/me`. |
-| PB-15 | Left | P0 | As a user, I can view and edit my collection | 3 | `/me/collection` lists items with filter by type and theme. Quantity and notes editable. Changes saved locally. Without a linked account the page shows a prompt to link in `/me/settings` instead of an error. |
+| PB-15 | Done | P0 | As a user, I can view and edit my collection | 3 | `/account/collection` lists items with filter by type and theme. Quantity and notes editable. Changes saved locally. Without a linked account the page shows a prompt to link in `/account/settings` instead of an error. |
 | PB-16 | Left | P1 | As a user, I can refresh my data on demand | 2 | "Refresh" button re-imports from Rebrickable. Rate-limited per user. |
 
 ### Epic F: AI assistant (Sprint 2)

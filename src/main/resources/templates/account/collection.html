@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My collection</title>
+    <th:block th:replace="~{fragments/layout :: assets}"></th:block>
+    <style>
+        /* One narrow column, so the form isn't spread across a wide screen.
+           main.container, not just main: Bootstrap's .container sets max-width too,
+           and a class beats a plain element selector. */
+        main.container {
+            max-width: 34rem;
+        }
+
+        .link-tile strong {
+            display: block;
+            font-weight: 500;
+        }
+
+        .link-tile small {
+            color: var(--brick-dark-bluish-gray);
+        }
+
+        .link-status {
+            font-size: 1.25rem;
+            font-weight: 500;
+            margin-bottom: 1rem;
+        }
+
+    </style>
+</head>
+<body>
+<main class="container">
+<div th:if="${!linked}">
+    <p class="link-status">Your Rebrickable account is not linked.</p>
+    <a th:href="@{/account/settings}" class="mb-4">Link in settings</a>
+</div>
+    <div class="is-linked" th:if="${linked}">
+        <p class="alert alert-success" th:if="${success}" th:text="${success}">Saved</p>
+        <p class="alert alert-danger" th:if="${error}" th:text="${error}">Error</p>
+        <a th:href="@{/account/collection}" class="mb-4">All</a>
+        <a th:href="@{/account/collection(type='SET')}" class="mb-4">Sets</a>
+        <a th:href="@{/account/collection(type='PART')}" class="mb-4">Parts</a>
+        <form method="get" th:action="@{/account/collection}">
+            <select id="theme" name="theme" class="form-select">
+                <option value="">All themes</option>
+                <option th:each="option : ${themes}" th:value="${option.id}" th:text="${option.label}"
+                        th:selected="${option.id == themeId}">Theme</option>
+            </select>
+            <button type="submit" class="btn btn-primary">Filter</button>
+        </form>
+        <table>
+            <thead>
+            <tr>
+                <th class="h-auto">Your owned LEGO sets</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="item : ${items}">
+                <td th:text="${item.itemType}"></td>
+                <td th:text="${item.itemRef}"></td>
+                <td th:text="${item.colorId}"></td>
+                <td colspan="2">
+                    <form method="post" th:action="@{/account/collection/{id}(id=${item.id})}">
+                        <input type="number" name="quantity" min="1" th:value="${item.quantity}" required>
+                        <input type="text" name="notes" maxlength="200" th:value="${item.notes}">
+                        <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+        <p th:if="${linked and #lists.isEmpty(items)}">No items yet. Import your collection from Rebrickable first.</p>
+    </div>
+</main>
+</body>
+</html>
