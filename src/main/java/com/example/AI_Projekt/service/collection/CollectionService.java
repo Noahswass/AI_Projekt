@@ -26,7 +26,10 @@ public class CollectionService {
     public boolean isLinked(String appUsername) {
         return rebrickableLinkService.isLinked(appUsername);
     }
-    public List<CollectionItem> listFor(String appUsername) {
-        return collectionRepo.findByUserId(userId(appUsername));
+    public List<CollectionItem> listFor(String appUsername, String itemType) {
+        if (itemType == null || itemType.isBlank()) {
+            return collectionRepo.findByUserId(userId(appUsername));
+        }
+        return collectionRepo.findByUserIdAndItemType(userId(appUsername), itemType);
     }
 }

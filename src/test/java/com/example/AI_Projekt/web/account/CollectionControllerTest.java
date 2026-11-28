@@ -53,7 +53,7 @@ class CollectionControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("href=\"/account/settings\"")));
 
-        verify(collectionService, never()).listFor(any());
+        verify(collectionService, never()).listFor(any(), any());
     }
 
     @Test
@@ -64,11 +64,25 @@ class CollectionControllerTest {
         falcon.setColorId(-1);
         falcon.setQuantity(2);
         when(collectionService.isLinked("anna")).thenReturn(true);
-        when(collectionService.listFor("anna")).thenReturn(List.of(falcon));
+        when(collectionService.listFor("anna", null)).thenReturn(List.of(falcon));
 
         mockMvc.perform(get("/account/collection").with(user("anna")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("<td>75192-1</td>")))
                 .andExpect(content().string(containsString("<td>2</td>")));
+    }
+
+    // PB-15 step 3: filter by type
+
+    @Test
+    void typeParamIsPassedToTheService() throws Exception {
+        when(collectionService.isLinked("anna")).thenReturn(true);
+        when(collectionService.listFor("anna", "PART")).thenReturn(List.of());
+
+        mockMvc.perform(get("/account/collection").param("type", "PART").with(user("anna")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/account/collection?type=SET\"")));
+
+        verify(collectionService).listFor("anna", "PART");
     }
 }

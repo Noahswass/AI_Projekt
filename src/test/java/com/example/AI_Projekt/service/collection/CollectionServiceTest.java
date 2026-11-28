@@ -14,6 +14,8 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -44,14 +46,25 @@ class CollectionServiceTest {
         falcon.setItemRef("75192-1");
         when(collectionItemRepo.findByUserId(7)).thenReturn(List.of(falcon));
 
-        assertThat(service.listFor("noah")).containsExactly(falcon);
+        assertThat(service.listFor("noah", null)).containsExactly(falcon);
+    }
+
+    // PB-15 step 3: filter by type
+
+    @Test
+    void listForWithTypeUsesTheTypeQuery() {
+        CollectionItem falcon = new CollectionItem();
+        when(collectionItemRepo.findByUserIdAndItemType(7, "SET")).thenReturn(List.of(falcon));
+
+        assertThat(service.listFor("noah", "SET")).containsExactly(falcon);
+        verify(collectionItemRepo, never()).findByUserId(7);
     }
 
     @Test
     void listForUnknownUserThrows() {
         when(appUserRepo.findByUsernameIgnoreCase("ghost")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.listFor("ghost")).isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(() -> service.listFor("ghost", null)).isInstanceOf(RuntimeException.class);
     }
 
     @Test

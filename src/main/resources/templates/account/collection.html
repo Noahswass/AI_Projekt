@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/html">
 
 <head>
     <meta charset="UTF-8">
@@ -82,27 +82,28 @@
     <p class="link-status">Your Rebrickable account is not linked.</p>
     <a th:href="@{/account/settings}" class="mb-4">Link in settings</a>
 </div>
-<table class="is-linked" th:if="${linked}">
-    <thead>
-    <tr>
-        <th class="h-auto">Your owned LEGO sets</th>
-    </tr>
-    </thead>
-    <tbody>
-    <tr th:each="item : ${items}">
-        <td th:text="${item.itemType}"></td>
-        <td th:text="${item.itemRef}"></td>
-        <td th:text="${item.colorId}"></td>
-        <td th:text="${item.quantity}"></td>
-        <td th:text="${item.notes}"></td>
-    </tr>
-    </tbody>
-
-</table>
-<p th:if="${linked and #lists.isEmpty(items)}">No items yet. Import your collection from Rebrickable first.</p>
-
-
-
+    <div class="is-linked" th:if="${linked}">
+        <a th:href="@{/account/collection}" class="mb-4">All</a>
+        <a th:href="@{/account/collection(type='SET')}" class="mb-4">Sets</a>
+        <a th:href="@{/account/collection(type='PART')}" class="mb-4">Parts</a>
+        <table>
+            <thead>
+            <tr>
+                <th class="h-auto">Your owned LEGO sets</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="item : ${items}">
+                <td th:text="${item.itemType}"></td>
+                <td th:text="${item.itemRef}"></td>
+                <td th:text="${item.colorId}"></td>
+                <td th:text="${item.quantity}"></td>
+                <td th:text="${item.notes}"></td>
+            </tr>
+            </tbody>
+        </table>
+        <p th:if="${linked and #lists.isEmpty(items)}">No items yet. Import your collection from Rebrickable first.</p>
+    </div>
 </main>
 </body>
 </html>
