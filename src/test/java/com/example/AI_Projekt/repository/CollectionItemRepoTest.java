@@ -52,6 +52,18 @@ class CollectionItemRepoTest {
         assertThat(found).extracting(CollectionItem::getUserId).containsOnly(noah);
     }
 
+    // PB-15 step 5: the owner is part of the lookup
+
+    @Test
+    void findByIdAndUserIdOnlyFindsYourOwnItem() {
+        Integer noah = user("noah");
+        Integer anna = user("anna");
+        Integer annasItem = item(anna, "PART", "3001");
+
+        assertThat(collectionItemRepo.findByIdAndUserId(annasItem, anna)).isPresent();
+        assertThat(collectionItemRepo.findByIdAndUserId(annasItem, noah)).isEmpty();
+    }
+
     private void theme(int id, String name) {
         Theme t = new Theme();
         t.setId(id);
@@ -75,13 +87,13 @@ class CollectionItemRepoTest {
         return appUserRepo.save(u).getId();
     }
 
-    private void item(Integer userId, String type, String ref) {
+    private Integer item(Integer userId, String type, String ref) {
         CollectionItem c = new CollectionItem();
         c.setUserId(userId);
         c.setItemType(type);
         c.setItemRef(ref);
         c.setColorId(-1);
         c.setQuantity(1);
-        collectionItemRepo.save(c);
+        return collectionItemRepo.save(c).getId();
     }
 }

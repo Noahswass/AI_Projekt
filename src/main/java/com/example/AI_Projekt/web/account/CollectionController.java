@@ -7,7 +7,10 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 @RequiredArgsConstructor
@@ -27,6 +30,21 @@ public class CollectionController {
        }
        return "account/collection";
     }
+
+    @PostMapping("/account/collection/{id}")
+    public String updateItem(Authentication authentication,
+                             @PathVariable Integer id,
+                             @RequestParam Integer quantity,
+                             @RequestParam(required = false) String notes, RedirectAttributes redirect) {
+       try {
+           collectionService.update(authentication.getName(), id, quantity, notes);
+           redirect.addFlashAttribute("success", "Item has been added to your collection");
+       } catch (IllegalArgumentException ilglArgEx) {
+           redirect.addFlashAttribute("error", ilglArgEx.getMessage());
+       }
+        return "redirect:/account/collection";
+    }
+
     private Integer toInteger(String text) {
         if (text == null || text.isBlank()) {
             return null;

@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface CollectionItemRepo extends JpaRepository<CollectionItem, Integer> {
 
@@ -20,7 +21,6 @@ public interface CollectionItemRepo extends JpaRepository<CollectionItem, Intege
     """)
     List<CollectionItem> findByUserIdAndThemeId(@Param("userId") Integer userId, @Param("themeId") Integer themeId);
 
-    boolean existsByUserIdAndItemType(Integer userId, String itemType);
-    boolean existsByUserId(Integer userId);
+    Optional<CollectionItem> findByIdAndUserId(Integer id, Integer userId);
 
 }

@@ -38,11 +38,13 @@
     <a th:href="@{/account/settings}" class="mb-4">Link in settings</a>
 </div>
     <div class="is-linked" th:if="${linked}">
+        <p class="alert alert-success" th:if="${success}" th:text="${success}">Saved</p>
+        <p class="alert alert-danger" th:if="${error}" th:text="${error}">Error</p>
         <a th:href="@{/account/collection}" class="mb-4">All</a>
         <a th:href="@{/account/collection(type='SET')}" class="mb-4">Sets</a>
         <a th:href="@{/account/collection(type='PART')}" class="mb-4">Parts</a>
-        <form method="get" th:action="@{/account/collection}">  <!-- 1. was /catalog/sets -->
-            <select id="theme" name="theme" class="form-select">  <!-- 2. keep as-is -->
+        <form method="get" th:action="@{/account/collection}">
+            <select id="theme" name="theme" class="form-select">
                 <option value="">All themes</option>
                 <option th:each="option : ${themes}" th:value="${option.id}" th:text="${option.label}"
                         th:selected="${option.id == themeId}">Theme</option>
@@ -60,8 +62,13 @@
                 <td th:text="${item.itemType}"></td>
                 <td th:text="${item.itemRef}"></td>
                 <td th:text="${item.colorId}"></td>
-                <td th:text="${item.quantity}"></td>
-                <td th:text="${item.notes}"></td>
+                <td colspan="2">
+                    <form method="post" th:action="@{/account/collection/{id}(id=${item.id})}">
+                        <input type="number" name="quantity" min="1" th:value="${item.quantity}" required>
+                        <input type="text" name="notes" maxlength="200" th:value="${item.notes}">
+                        <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                    </form>
+                </td>
             </tr>
             </tbody>
         </table>

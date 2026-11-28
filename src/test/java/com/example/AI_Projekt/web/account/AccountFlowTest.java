@@ -207,7 +207,7 @@ class AccountFlowTest {
 
     @Test
     void myPageShowsTheNameOfTheLoggedInUser() throws Exception {
-        mockMvc.perform(get("/me").with(user("anna")))
+        mockMvc.perform(get("/account").with(user("anna")))     // was /me before the rename to /account
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("anna")));
     }

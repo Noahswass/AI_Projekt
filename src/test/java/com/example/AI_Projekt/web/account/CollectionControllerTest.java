@@ -7,7 +7,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -16,7 +18,12 @@ import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -70,7 +77,7 @@ class CollectionControllerTest {
         mockMvc.perform(get("/account/collection").with(user("anna")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("<td>75192-1</td>")))
-                .andExpect(content().string(containsString("<td>2</td>")));
+                .andExpect(content().string(containsString("value=\"2\"")));   // quantity now lives in the edit form
     }
 
     // PB-15 step 3: filter by type
@@ -99,6 +106,55 @@ class CollectionControllerTest {
                 .andExpect(model().attribute("themeId", 158));
 
         verify(collectionService).listFor("anna", null, 158);
+    }
+
+    // PB-15 step 5: edit quantity and notes
+
+    @Test
+    void postWithoutCsrfIsForbidden() throws Exception {
+        mockMvc.perform(post("/account/collection/42").param("quantity", "3").with(user("anna")))
+                .andExpect(status().isForbidden());
+
+        verify(collectionService, never()).update(any(), any(), any(), any());
+    }
+
+    @Test
+    void postSavesAndRedirectsWithSuccess() throws Exception {
+        mockMvc.perform(post("/account/collection/42").with(csrf()).with(user("anna"))
+                        .param("quantity", "3").param("notes", "box in attic"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/account/collection"))
+                .andExpect(flash().attributeExists("success"));
+
+        verify(collectionService).update("anna", 42, 3, "box in attic");
+    }
+
+    @Test
+    void badInputShowsTheServiceMessage() throws Exception {
+        doThrow(new IllegalArgumentException("Quantity must be at least 1."))
+                .when(collectionService).update("anna", 42, 0, null);
+
+        mockMvc.perform(post("/account/collection/42").with(csrf()).with(user("anna")).param("quantity", "0"))
+                .andExpect(redirectedUrl("/account/collection"))
+                .andExpect(flash().attribute("error", "Quantity must be at least 1."));
+    }
+
+    @Test
+    void someoneElsesItemIs404() throws Exception {
+        doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Item not found"))
+                .when(collectionService).update("anna", 99, 1, null);
+
+        mockMvc.perform(post("/account/collection/99").with(csrf()).with(user("anna")).param("quantity", "1"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void successFlashIsShownOnThePage() throws Exception {
+        when(collectionService.isLinked("anna")).thenReturn(true);
+        when(collectionService.listFor("anna", null, null)).thenReturn(List.of());
+
+        mockMvc.perform(get("/account/collection").with(user("anna")).flashAttr("success", "Saved."))
+                .andExpect(content().string(containsString("Saved.")));
     }
 
     @Test
