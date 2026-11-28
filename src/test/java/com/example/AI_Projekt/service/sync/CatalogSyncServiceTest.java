@@ -11,7 +11,7 @@ import com.example.AI_Projekt.service.sync.CatalogSyncService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.ActiveProfiles;
 import com.example.AI_Projekt.rebrickable.RebrickableClient;
 
@@ -24,7 +24,7 @@ import static org.mockito.Mockito.when;
 @SpringBootTest
 @ActiveProfiles("test")
 public class CatalogSyncServiceTest {
-    @MockBean
+    @MockitoBean
     private RebrickableClient rebrickableClient;
     @Autowired
     CatalogSyncService catalogSyncService;

@@ -9,7 +9,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -47,9 +47,9 @@ class AssistantControllerTest {
 
     @Autowired
     MockMvc mockMvc;
-    @MockBean
+    @MockitoBean
     AssistantService assistantService;
-    @MockBean
+    @MockitoBean
     AssistantRateLimiter rateLimiter;     // one real bucket would leak between test methods
 
     @BeforeEach
