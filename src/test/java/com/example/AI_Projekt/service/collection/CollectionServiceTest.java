@@ -46,7 +46,7 @@ class CollectionServiceTest {
         falcon.setItemRef("75192-1");
         when(collectionItemRepo.findByUserId(7)).thenReturn(List.of(falcon));
 
-        assertThat(service.listFor("noah", null)).containsExactly(falcon);
+        assertThat(service.listFor("noah", null, null)).containsExactly(falcon);
     }
 
     // PB-15 step 3: filter by type
@@ -56,15 +56,26 @@ class CollectionServiceTest {
         CollectionItem falcon = new CollectionItem();
         when(collectionItemRepo.findByUserIdAndItemType(7, "SET")).thenReturn(List.of(falcon));
 
-        assertThat(service.listFor("noah", "SET")).containsExactly(falcon);
+        assertThat(service.listFor("noah", "SET", null)).containsExactly(falcon);
         verify(collectionItemRepo, never()).findByUserId(7);
+    }
+
+    // PB-15 step 4: filter by theme
+
+    @Test
+    void themeWinsOverType() {
+        CollectionItem falcon = new CollectionItem();
+        when(collectionItemRepo.findByUserIdAndThemeId(7, 158)).thenReturn(List.of(falcon));
+
+        assertThat(service.listFor("noah", null, 158)).containsExactly(falcon);    // theme alone
+        assertThat(service.listFor("noah", "PART", 158)).containsExactly(falcon);  // theme beats type
     }
 
     @Test
     void listForUnknownUserThrows() {
         when(appUserRepo.findByUsernameIgnoreCase("ghost")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.listFor("ghost", null)).isInstanceOf(RuntimeException.class);
+        assertThatThrownBy(() -> service.listFor("ghost", null, null)).isInstanceOf(RuntimeException.class);
     }
 
     @Test

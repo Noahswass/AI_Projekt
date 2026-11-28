@@ -22,6 +22,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -53,7 +54,7 @@ class CollectionControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("href=\"/account/settings\"")));
 
-        verify(collectionService, never()).listFor(any(), any());
+        verify(collectionService, never()).listFor(any(), any(), any());
     }
 
     @Test
@@ -64,7 +65,7 @@ class CollectionControllerTest {
         falcon.setColorId(-1);
         falcon.setQuantity(2);
         when(collectionService.isLinked("anna")).thenReturn(true);
-        when(collectionService.listFor("anna", null)).thenReturn(List.of(falcon));
+        when(collectionService.listFor("anna", null, null)).thenReturn(List.of(falcon));
 
         mockMvc.perform(get("/account/collection").with(user("anna")))
                 .andExpect(status().isOk())
@@ -77,12 +78,37 @@ class CollectionControllerTest {
     @Test
     void typeParamIsPassedToTheService() throws Exception {
         when(collectionService.isLinked("anna")).thenReturn(true);
-        when(collectionService.listFor("anna", "PART")).thenReturn(List.of());
+        when(collectionService.listFor("anna", "PART", null)).thenReturn(List.of());
 
         mockMvc.perform(get("/account/collection").param("type", "PART").with(user("anna")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("href=\"/account/collection?type=SET\"")));
 
-        verify(collectionService).listFor("anna", "PART");
+        verify(collectionService).listFor("anna", "PART", null);
+    }
+
+    // PB-15 step 4: filter by theme
+
+    @Test
+    void themeParamIsParsedAndPassed() throws Exception {
+        when(collectionService.isLinked("anna")).thenReturn(true);
+        when(collectionService.listFor("anna", null, 158)).thenReturn(List.of());
+
+        mockMvc.perform(get("/account/collection").param("theme", "158").with(user("anna")))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("themeId", 158));
+
+        verify(collectionService).listFor("anna", null, 158);
+    }
+
+    @Test
+    void badThemeIsIgnoredNotAnError() throws Exception {
+        when(collectionService.isLinked("anna")).thenReturn(true);
+        when(collectionService.listFor("anna", null, null)).thenReturn(List.of());
+
+        mockMvc.perform(get("/account/collection").param("theme", "abc").with(user("anna")))
+                .andExpect(status().isOk());
+
+        verify(collectionService).listFor("anna", null, null);
     }
 }
