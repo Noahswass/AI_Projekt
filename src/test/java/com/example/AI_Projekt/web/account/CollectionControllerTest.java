@@ -38,7 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @TestPropertySource(properties =
-        "spring.datasource.url=jdbc:h2:mem:collectionpage;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1")
+        "spring.datasource.url=jdbc:h2:mem:collection_page;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1")
 class CollectionControllerTest {
 
     @Autowired
@@ -140,7 +140,7 @@ class CollectionControllerTest {
     }
 
     @Test
-    void someoneElsesItemIs404() throws Exception {
+    void someoneElseSItemIs404() throws Exception {
         doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Item not found"))
                 .when(collectionService).update("anna", 99, 1, null);
 

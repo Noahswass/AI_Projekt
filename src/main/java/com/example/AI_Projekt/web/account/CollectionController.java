@@ -39,8 +39,8 @@ public class CollectionController {
        try {
            collectionService.update(authentication.getName(), id, quantity, notes);
            redirect.addFlashAttribute("success", "Item has been added to your collection");
-       } catch (IllegalArgumentException ilglArgEx) {
-           redirect.addFlashAttribute("error", ilglArgEx.getMessage());
+       } catch (IllegalArgumentException illArgEx) {
+           redirect.addFlashAttribute("error", illArgEx.getMessage());
        }
         return "redirect:/account/collection";
     }
