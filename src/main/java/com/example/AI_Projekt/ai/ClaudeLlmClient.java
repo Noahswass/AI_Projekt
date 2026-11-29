@@ -12,6 +12,8 @@ import org.springframework.web.client.RestClientResponseException;
 import java.time.Duration;
 import java.util.List;
 
+import static com.example.AI_Projekt.rebrickable.RebrickableClient.getDuration;
+
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -64,18 +66,8 @@ public class ClaudeLlmClient implements LlmClient {
     }
 
     private Duration retryAfter(RestClientResponseException ex, Duration backoff) {
-            HttpHeaders headers = ex.getResponseHeaders();
-            String value = headers == null ? null : headers.getFirst(HttpHeaders.RETRY_AFTER);
-            Duration wait = backoff;
-            if (value != null) {
-                try {
-                    wait = Duration.ofSeconds(Long.parseLong(value.trim()));
-                } catch (NumberFormatException ignored) {
-                    // HTTP-date form: fall back to the backoff
-                }
-            }
-            return wait.compareTo(MAX_WAIT) > 0 ? MAX_WAIT : wait;
-        }
+        return getDuration(ex, backoff, MAX_WAIT);
+    }
 
         private void sleep(Duration wait) {
         try {
