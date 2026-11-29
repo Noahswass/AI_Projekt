@@ -13,6 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.*;
+import java.util.stream.Collectors;
+import java.util.function.Function;
 
 @Service
 @Transactional(readOnly = true)
@@ -44,18 +46,12 @@ public class CollectionService {
         }
 
         // 2. One query per table, kept in a map by number
-        Map<String, LegoSet> sets = new HashMap<>();
-        for (LegoSet s : legoSetRepo.findByLegoSetNumIn(setNums)) {
-            sets.put(s.getLegoSetNum(), s);
-        }
-        Map<String, Part> parts = new HashMap<>();
-        for (Part p : partRepo.findByPartNumIn(partNums)) {
-            parts.put(p.getPartNum(), p);
-        }
-        Map<Integer, LegoColour> colours = new HashMap<>();
-        for (LegoColour c : legoColourRepo.findAllById(colourIds)) {
-            colours.put(c.getId(), c);
-        }
+       Map<String, LegoSet> sets = legoSetRepo.findByLegoSetNumIn(setNums).stream()
+               .collect(Collectors.toMap(LegoSet::getLegoSetNum, Function.identity()));
+       Map<String, Part> parts = partRepo.findByPartNumIn(partNums).stream()
+               .collect(Collectors.toMap(Part::getPartNum, Function.identity()));
+       Map<Integer, LegoColour> colours = legoColourRepo.findAllById(colourIds).stream()
+               .collect(Collectors.toMap(LegoColour::getId, Function.identity()));
 
         // 3. One row per item; fall back to the number when the catalog doesn't know it
         List<CollectionRow> rows = new ArrayList<>();
@@ -108,16 +104,10 @@ public class CollectionService {
         if (notes != null && notes.length() >200) {
             throw new IllegalArgumentException("Notes cannot be longer than 200 characters");
         }
-        Optional<CollectionItem> item = collectionItemRepo.findByIdAndUserId(itemId,userId(appUsername));
-        if (item.isPresent()) {
-            item.ifPresent(i -> {
-                i.setQuantity(quantity);
-                i.setNotes(notes);
-            });
-            collectionItemRepo.save(item.get());
-        }
-        else {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Item not found");
-        }
+        CollectionItem item = collectionItemRepo.findByIdAndUserId(itemId,userId(appUsername))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Item not found"));
+        item.setQuantity(quantity);
+        item.setNotes(notes);
+        collectionItemRepo.save(item);
     }
 }

@@ -3,6 +3,7 @@ package com.example.AI_Projekt.rebrickable;
 import com.example.AI_Projekt.config.RebrickableProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NonNull;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -130,6 +131,11 @@ public class RebrickableClient {
 
     /** Uses the server's Retry-After (seconds) when present, otherwise the current backoff. */
     private Duration retryAfter(RestClientResponseException ex, Duration backoff) {
+        return getDuration(ex, backoff, MAX_WAIT);
+    }
+
+    @NonNull
+    public static Duration getDuration(RestClientResponseException ex, Duration backoff, Duration maxWait) {
         HttpHeaders headers = ex.getResponseHeaders();
         String value = headers == null ? null : headers.getFirst(HttpHeaders.RETRY_AFTER);
         Duration wait = backoff;
@@ -140,7 +146,7 @@ public class RebrickableClient {
                 // HTTP-date form: fall back to the backoff
             }
         }
-        return wait.compareTo(MAX_WAIT) > 0 ? MAX_WAIT : wait;
+        return wait.compareTo(maxWait) > 0 ? maxWait : wait;
     }
 
     private void sleep(Duration wait) {

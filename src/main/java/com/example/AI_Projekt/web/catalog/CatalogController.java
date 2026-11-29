@@ -18,6 +18,8 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.Optional;
 
+import static com.example.AI_Projekt.web.RequestParams.toInteger;
+
 /** Public catalog pages. Everything is read from the local database. */
 @Controller
 @RequiredArgsConstructor
@@ -104,14 +106,4 @@ public class CatalogController {
         return trimmed.length() > MAX_QUERY_LENGTH ? trimmed.substring(0, MAX_QUERY_LENGTH) : trimmed;
     }
 
-    private Integer toInteger(String text) {
-        if (text == null || text.isBlank()) {
-            return null;
-        }
-        try {
-            return Integer.valueOf(text.trim());
-        } catch (NumberFormatException ex) {
-            return null;
-        }
-    }
 }
