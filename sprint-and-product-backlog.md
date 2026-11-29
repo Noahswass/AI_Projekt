@@ -14,8 +14,8 @@ Pages:
 - **Login / Register (`/login`, `/register`)**
 - **Catalog (public)**: `/catalog/sets`, `/catalog/sets/{setNum}`, `/catalog/parts`,
     search and filter by theme.
-- **My area (logged in, `/me/**`)**: dashboard, `/me/collection` (own sets and parts,
-    update quantity and notes), `/me/settings` (link Rebrickable account), sync status.
+- **My area (logged in, `/account/**`)**: dashboard `/account`, `/account/collection` (own sets and parts,
+    update quantity and notes, import from Rebrickable), `/account/settings` (link Rebrickable account).
 - **Assistant (`/assistant`)**: public with rate limits; personalised when logged in.
 - **Admin (`/admin/**`)**: sync status and manual sync trigger.
 
@@ -118,21 +118,21 @@ relative estimates.
 | PB-09 | Done | P0 | As a visitor, I can see a landing page with options | 2 | `/` lists browse, search, assistant and login/register options. Works without JavaScript. |
 | PB-10 | Done | P1 | As a visitor, I can see set and part details | 2 | `/catalog/sets/{setNum}` shows picture, name, theme, year, parts count and a link to Rebrickable; an unknown set number gives the friendly 404. `/catalog/parts` lists parts with paging and search. (Inventory moved to PB-25.) |
 | PB-25 | Left | P2 | As a visitor, I can see which parts are in a set | 3 | New migration for set inventories (part, colour, quantity, spare flag, minifigs). Filled from Rebrickable's catalog downloads, not live calls. `/catalog/sets/{setNum}` lists the newest inventory version. Re-import does not duplicate rows. |
-| PB-26 | Done | P2 | As a visitor, every page shares one look and a site header | 2 | One stylesheet (`/css/app.css`) and one Thymeleaf fragment (`fragments/layout.html`) used by every page: Rubik font, colours from Rebrickable's colour list, a site header with links to Sets and Parts. Static files load for visitors (security permits the standard static folders). No login or logout links in the header, so the existing landing-page access rules hold. All existing page tests pass. |
+| PB-26 | Done | P2 | As a visitor, every page shares one look and a site header | 2 | One stylesheet (`/css/app.css`) and one Thymeleaf fragment (`fragments/layout.html`) used by every page: Rubik font, colours from Rebrickable's colour list, a site header with links to Sets and Parts. Static files load for visitors (security permits the standard static folders). The header shows Login and Register to a visitor and My page and Log out to a user on every page (`CurrentUserControllerAdvice`); the landing page has no login buttons of its own. All existing page tests pass. |
 
 ### Epic D: Accounts and security
 | ID | Status | Pri | Story | Pts | Acceptance criteria |
 |----|--------|-----|-------|-----|---------------------|
-| PB-11 | Done | P0 | As a visitor, I can register and log in | 3 | Form login and registration. No Rebrickable account needed to register; a new account is enabled and can log in at once. BCrypt password hashes. Session cookie. CSRF on all forms. `/me/**` redirects to `/login` when anonymous. Integration test covers register, login and access rules. |
+| PB-11 | Done | P0 | As a visitor, I can register and log in | 3 | Form login and registration. No Rebrickable account needed to register; a new account is enabled and can log in at once. BCrypt password hashes. Session cookie. CSRF on all forms. `/account/**` redirects to `/login` when anonymous. Integration test covers register, login and access rules. |
 | PB-12 | Done | P1 | As the owner, admin pages are restricted to ADMIN | 1 | `/admin/**` returns 403 for USER. Admin account created by config or migration (no default password in git). |
 
 ### Epic E: Own data from Rebrickable (Sprint 2)
 | ID | Status | Pri | Story | Pts | Acceptance criteria |
 |----|--------|-----|-------|-----|---------------------|
 | PB-13 | Done | P0 | As a user, I can link my Rebrickable account in settings | 3 | `/me/settings` accepts a Rebrickable username and password and exchanges them for a user token (`POST /users/_token/`). The password is never stored or logged. Wrong credentials give a clear message and no link. Token encrypted with AES-GCM (key from env). Token never shown or logged. Link can be removed. Linking is optional; the account works without it. WireMock test for success and wrong credentials. Unit test for token encryption. |
-| PB-14 | Done | P0 | As a user, my Rebrickable collection is imported | 4 | Only available with a linked account. Import pulls the user's sets and parts into `collection_item`. Re-import updates, does not duplicate. Errors shown on `/me`. |
-| PB-15 | Done | P0 | As a user, I can view and edit my collection | 3 | `/account/collection` lists items with filter by type and theme. Quantity and notes editable. Changes saved locally. Without a linked account the page shows a prompt to link in `/account/settings` instead of an error. |
-| PB-16 | Left | P1 | As a user, I can refresh my data on demand | 2 | "Refresh" button re-imports from Rebrickable. Rate-limited per user. |
+| PB-14 | Done | P0 | As a user, my Rebrickable collection is imported | 4 | Only available with a linked account. Import pulls the user's sets and parts into `collection_item`. Re-import updates, does not duplicate. Started by `POST /account/collection/import`; errors (not linked, token rejected, Rebrickable down) shown on `/account/collection`. |
+| PB-15 | Done | P0 | As a user, I can view and edit my collection | 3 | `/account/collection` shows items as cards with name, picture and colour from the local catalog, with filter by type and theme. Quantity and notes editable. Changes saved locally. Without a linked account the page shows a prompt to link in `/account/settings` instead of an error. |
+| PB-16 | In progress | P1 | As a user, I can refresh my data on demand | 2 | "Import your collection from Rebrickable" button on `/account/collection` re-imports from Rebrickable (done). Rate-limited per user (left). |
 
 ### Epic F: AI assistant (Sprint 2)
 | ID | Status | Pri | Story | Pts | Acceptance criteria |
