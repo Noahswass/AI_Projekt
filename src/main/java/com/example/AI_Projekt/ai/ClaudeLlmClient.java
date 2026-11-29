@@ -3,7 +3,7 @@ package com.example.AI_Projekt.ai;
 import com.example.AI_Projekt.config.LlmProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpHeaders;
+import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -11,6 +11,7 @@ import org.springframework.web.client.RestClientResponseException;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 
 import static com.example.AI_Projekt.rebrickable.RebrickableClient.getDuration;
 
@@ -35,15 +36,7 @@ public class ClaudeLlmClient implements LlmClient {
                         .body(requestDto)
                         .retrieve()
                         .body(ResponseDto.class);
-                if (response == null || response.content() == null || response.content().isEmpty()) {
-                    throw new LlmException("Anthropic returned null for /v1/messages",200,null,null);
-                }
-                String answer = response.content().stream()
-                        .filter(block -> "text".equals(block.type()))
-                        .map(ContentDto::text)
-                        .findFirst()
-                        .orElseThrow(() -> new IllegalStateException("No text block in response"));
-                return answer;
+                return getAnswer(response);
 
             } catch (RestClientResponseException ex) {
                 int status = ex.getStatusCode().value();
@@ -63,6 +56,22 @@ public class ClaudeLlmClient implements LlmClient {
                 throw new LlmException("Anthropic did not respond for /v1/messages", null, null, ex);
             }
         }
+    }
+
+    private static @NonNull String getAnswer(ResponseDto response) {
+        if (response == null || response.content() == null || response.content().isEmpty()) {
+            throw new LlmException("Anthropic returned null for /v1/messages",200,null,null);
+        }
+        Optional<String> found = Optional.empty();
+        for (ContentDto block : response.content()) {
+            if ("text".equals(block.type())) {
+                String text = block.text();
+                found = Optional.of(text);
+                break;
+            }
+        }
+        return found
+                .orElseThrow(() -> new IllegalStateException("No text block in response"));
     }
 
     private Duration retryAfter(RestClientResponseException ex, Duration backoff) {
