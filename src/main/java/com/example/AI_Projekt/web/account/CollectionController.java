@@ -41,7 +41,7 @@ public class CollectionController {
        model.addAttribute("linked", collectionService.isLinked(authentication.getName()));
        Integer themeId = toInteger(theme);
        if (collectionService.isLinked(authentication.getName())) {
-           model.addAttribute("items",collectionService.listFor(authentication.getName(), type, themeId));
+           model.addAttribute("items",collectionService.rowsFor(authentication.getName(), type, themeId));
            model.addAttribute("type",type);
            model.addAttribute("themeId", themeId);
            model.addAttribute("themes", catalogService.themeOptions());

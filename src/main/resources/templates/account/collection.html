@@ -12,6 +12,14 @@
             font-weight: 500;
             margin-bottom: 1rem;
         }
+        .colour-dot {
+            display: inline-block;
+            width: 0.75rem;
+            height: 0.75rem;
+            border-radius: 50%;
+            border: 1px solid rgba(0, 0, 0, 0.25);
+            vertical-align: -0.1rem;
+        }
     </style>
 </head>
 
@@ -61,35 +69,39 @@
                    th:if="${themeId != null}">Clear</a>
             </div>
         </form>
-        <table class="table align-middle" th:unless="${#lists.isEmpty(items)}">
-            <thead>
-            <tr>
-                <th scope="col">Type</th>
-                <th scope="col">Item</th>
-                <th scope="col">Color</th>
-                <th scope="col">Quantity and notes</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="item : ${items}">
-                <td th:text="${item.itemType}"></td>
-                <td th:text="${item.itemRef}"></td>
-                <td th:text="${item.colorId==-1 ?'-': item.colorId}"></td>
-                <td>
-                    <form method="post" th:action="@{/account/collection/{id}(id=${item.id})}"
-                          class="d-flex gap-2">
-                        <input type="hidden" name="type" th:value="${type}" th:if="${type != null}">
-                        <input type="hidden" name="theme" th:value="${themeId}" th:if="${themeId != null}">
-                        <input type="number" name="quantity" min="1" th:value="${item.quantity}" required
-                               class="form-control form-control-sm" style="max-width: 6rem" aria-label="quantity">
-                        <input type="text" name="notes" maxlength="200" th:value="${item.notes}"
-                               class="form-control form-control-sm" placeholder="Notes" aria-label="notes">
-                        <button type="submit" class="btn btn-sm btn-primary">Save</button>
-                    </form>
-                </td>
-            </tr>
-            </tbody>
-        </table>
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3" th:unless="${#lists.isEmpty(items)}">
+            <div class="col" th:each="row : ${items}">
+                <div class="card h-100">
+                    <img th:if="${row.imgUrl != null}" th:src="${row.imgUrl}" th:alt="${row.name}"
+                         class="card-img-top set-img" loading="lazy">
+                    <div th:if="${row.imgUrl == null}"
+                         class="set-img-missing d-flex align-items-center justify-content-center text-secondary small bg-light">
+                        No picture
+                    </div>
+                    <div class="card-body">
+                        <h2 class="h6 card-title mb-1" th:text="${row.name}">Name</h2>
+                        <p class="card-text small text-secondary mb-0">
+                            <span th:text="${row.item.itemRef}">3001</span>
+                            <span th:if="${row.colourName()!=null}">
+                        · <span class="colour-dot" th:style="${'background-color: #' + row.colourRgb}"></span>
+                        <span th:text="${row.colourName}">Red</span>
+                    </span>
+                        </p>
+                    </div>
+                    <div class="card-footer bg-transparent">
+                        <form method="post" th:action="@{/account/collection/{id}(id=${row.item.id})}" class="d-flex gap-2">
+                            <input type="hidden" name="type" th:value="${type}" th:if="${type != null}">
+                            <input type="hidden" name="theme" th:value="${themeId}" th:if="${themeId != null}">
+                            <input type="number" name="quantity" min="1" th:value="${row.item.quantity}" required
+                                   class="form-control form-control-sm" style="max-width: 5rem" aria-label="quantity">
+                            <input type="text" name="notes" maxlength="200" th:value="${row.item.notes}"
+                                   class="form-control form-control-sm" placeholder="Notes" aria-label="notes">
+                            <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 </main>
 </body>
