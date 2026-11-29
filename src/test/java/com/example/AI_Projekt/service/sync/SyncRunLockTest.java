@@ -6,7 +6,7 @@ import com.example.AI_Projekt.repository.SyncRunRepo;
 import com.example.AI_Projekt.service.sync.CatalogSyncService;
 import com.example.AI_Projekt.service.sync.SyncAlreadyRunningException;
 import com.example.AI_Projekt.service.sync.SyncRunService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

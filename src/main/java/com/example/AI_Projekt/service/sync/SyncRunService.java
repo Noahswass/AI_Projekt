@@ -3,8 +3,8 @@ package com.example.AI_Projekt.service.sync;
 import com.example.AI_Projekt.entity.SyncRun;
 import com.example.AI_Projekt.entity.SyncStatus;
 import com.example.AI_Projekt.repository.SyncRunRepo;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -107,7 +107,7 @@ public class SyncRunService {
     private String toJson(SyncCounts counts) {
         try {
             return objectMapper.writeValueAsString(counts);
-        } catch (JsonProcessingException ex) {
+        } catch (JacksonException ex) {
             // The data is already committed; do not report the run as failed over the log format.
             return counts.toString();
         }

@@ -4,9 +4,9 @@ import com.example.AI_Projekt.entity.CollectionItem;
 import com.example.AI_Projekt.service.collection.CollectionService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.server.ResponseStatusException;
@@ -30,7 +30,6 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** PB-15 step 2: the collection page needs a login, prompts to link, and lists items. */
@@ -43,14 +42,14 @@ class CollectionControllerTest {
 
     @Autowired
     MockMvc mockMvc;
-    @MockBean
+    @MockitoBean
     CollectionService collectionService;
 
     @Test
     void anonymousIsSentToLogin() throws Exception {
         mockMvc.perform(get("/account/collection").accept(MediaType.TEXT_HTML))   // a browser, so login redirect not 401
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrlPattern("**/login"));
+                .andExpect(redirectedUrl("/login"));
     }
 
     @Test
