@@ -211,6 +211,41 @@ class AccountFlowTest {
                 .andExpect(content().string(containsString("anna")));
     }
 
+    // Collection page polish, step 6: the shared header knows who is logged in
+
+    /** Just the shared <header> of a page, so links elsewhere on the page don't count. */
+    private String headerOf(String html) {
+        int start = html.indexOf("<header");
+        int end = html.indexOf("</header>");
+        assertThat(start).as("a <header>").isNotNegative();
+        return html.substring(start, end);
+    }
+
+    @Test
+    void headerOffersMyPageAndLogoutToAUserOnEveryPage() throws Exception {
+        String html = mockMvc.perform(get("/catalog/sets").with(user("anna")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String header = headerOf(html);
+
+        assertThat(header).contains("href=\"/account\"");
+        assertThat(header).containsPattern("<form[^>]*action=\"/logout\"");
+        assertThat(header).contains("name=\"_csrf\"");
+        assertThat(header).doesNotContain("href=\"/login\"");
+    }
+
+    @Test
+    void headerOffersLoginToAVisitor() throws Exception {
+        String html = mockMvc.perform(get("/catalog/sets"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String header = headerOf(html);
+
+        assertThat(header).contains("href=\"/login\"");
+        assertThat(header).doesNotContain("href=\"/account\"");
+        assertThat(header).doesNotContain("action=\"/logout\"");
+    }
+
     @Test
     void myPageLinksToTheCollection() throws Exception {
         mockMvc.perform(get("/account").with(user("anna")))
@@ -220,16 +255,28 @@ class AccountFlowTest {
 
     @Test
     void frontPageOffersLoginToAVisitorAndLogoutToAUser() throws Exception {
-        mockMvc.perform(get("/"))
+        // Step 6b: the front page has no buttons of its own any more; the shared header has them all
+        String visitor = mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("href=\"/login\"")))
-                .andExpect(content().string(containsString("href=\"/register\"")))
-                .andExpect(content().string(not(containsString("Log out"))));
-        mockMvc.perform(get("/").with(user("anna")))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(headerOf(visitor)).contains("href=\"/login\"").contains("href=\"/register\"")
+                .doesNotContain("action=\"/logout\"");
+
+        String anna = mockMvc.perform(get("/").with(user("anna")))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Logged in as")))
-                .andExpect(content().string(containsString("action=\"/logout\"")))
-                .andExpect(content().string(not(containsString("href=\"/register\""))));
+                .andReturn().getResponse().getContentAsString();
+        assertThat(headerOf(anna)).contains("href=\"/account\"").contains("action=\"/logout\"")
+                .doesNotContain("href=\"/register\"");
+    }
+
+    @Test
+    void frontPageHasNoLoginButtonsOutsideTheHeader() throws Exception {
+        String html = mockMvc.perform(get("/").with(user("anna")))
+                .andReturn().getResponse().getContentAsString();
+        String main = html.substring(html.indexOf("</header>"));
+
+        assertThat(main).doesNotContain("Logged in as").doesNotContain("action=\"/logout\"")
+                .doesNotContain("href=\"/account\"");
     }
 
     private ResultActions register(String username, String password, String confirmPassword) throws Exception {
