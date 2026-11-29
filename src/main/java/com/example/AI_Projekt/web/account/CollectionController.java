@@ -1,7 +1,8 @@
 package com.example.AI_Projekt.web.account;
 
+import com.example.AI_Projekt.rebrickable.RebrickableException;
 import com.example.AI_Projekt.service.catalog.CatalogService;
-import com.example.AI_Projekt.service.collection.CollectionService;
+import com.example.AI_Projekt.service.collection.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -17,6 +18,23 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class CollectionController {
     private final CollectionService collectionService;
     private final CatalogService catalogService;
+    private final CollectionImportService collectionImportService;
+
+    @PostMapping("/account/collection/import")
+    public String importCollection(Authentication authentication, RedirectAttributes redirect) {
+        try {
+            ImportResult result = collectionImportService.importCollection(authentication.getName());
+            redirect.addFlashAttribute("success",
+                    "Imported " + result.sets() + " sets and " + result.parts() + " parts from Rebrickable.");
+        } catch (RebrickableNotLinkedException notLnkdEx) {
+            redirect.addFlashAttribute("error", "Your Rebrickable account is not linked. Link it in Settings.");
+        } catch (RebrickableRelinkNeededException rLnkEx) {
+            redirect.addFlashAttribute("error", "Rebrickable no longer accepts your login. Link your account again in Settings.");
+        } catch (RebrickableException rBrckEx) {
+            redirect.addFlashAttribute("error", "Rebrickable did not answer. Try again in a minute.");
+        }
+        return "redirect:/account/collection";
+    }
 
    @GetMapping("/account/collection")
     public String getAccountCollectionPage(Authentication authentication, Model model, @RequestParam(required = false) String type, @RequestParam(required = false) String theme) {
@@ -35,13 +53,20 @@ public class CollectionController {
     public String updateItem(Authentication authentication,
                              @PathVariable Integer id,
                              @RequestParam Integer quantity,
-                             @RequestParam(required = false) String notes, RedirectAttributes redirect) {
+                             @RequestParam(required = false) String notes,
+                             @RequestParam(required = false) String type,
+                             @RequestParam(required = false) String theme,
+                             RedirectAttributes redirect) {
        try {
            collectionService.update(authentication.getName(), id, quantity, notes);
            redirect.addFlashAttribute("success", "Item has been added to your collection");
        } catch (IllegalArgumentException illArgEx) {
            redirect.addFlashAttribute("error", illArgEx.getMessage());
        }
+       if (type != null && !type.isBlank())
+           redirect.addAttribute("type", type);
+       if (toInteger(theme) != null)
+           redirect.addAttribute("theme", theme);
         return "redirect:/account/collection";
     }
 

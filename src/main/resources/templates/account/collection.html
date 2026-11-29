@@ -7,32 +7,18 @@
     <title>My collection</title>
     <th:block th:replace="~{fragments/layout :: assets}"></th:block>
     <style>
-        /* One narrow column, so the form isn't spread across a wide screen.
-           main.container, not just main: Bootstrap's .container sets max-width too,
-           and a class beats a plain element selector. */
-        main.container {
-            max-width: 34rem;
-        }
-
-        .link-tile strong {
-            display: block;
-            font-weight: 500;
-        }
-
-        .link-tile small {
-            color: var(--brick-dark-bluish-gray);
-        }
-
         .link-status {
             font-size: 1.25rem;
             font-weight: 500;
             margin-bottom: 1rem;
         }
-
     </style>
 </head>
+
 <body>
-<main class="container">
+<header th:replace="~{fragments/layout :: siteHeader}"></header>
+<main class="container py-4">
+    <h1 class="h3 mb-3">My collection</h1>
 <div th:if="${!linked}">
     <p class="link-status">Your Rebrickable account is not linked.</p>
     <a th:href="@{/account/settings}" class="mb-4">Link in settings</a>
@@ -40,39 +26,70 @@
     <div class="is-linked" th:if="${linked}">
         <p class="alert alert-success" th:if="${success}" th:text="${success}">Saved</p>
         <p class="alert alert-danger" th:if="${error}" th:text="${error}">Error</p>
-        <a th:href="@{/account/collection}" class="mb-4">All</a>
-        <a th:href="@{/account/collection(type='SET')}" class="mb-4">Sets</a>
-        <a th:href="@{/account/collection(type='PART')}" class="mb-4">Parts</a>
-        <form method="get" th:action="@{/account/collection}">
-            <select id="theme" name="theme" class="form-select">
-                <option value="">All themes</option>
-                <option th:each="option : ${themes}" th:value="${option.id}" th:text="${option.label}"
-                        th:selected="${option.id == themeId}">Theme</option>
-            </select>
-            <button type="submit" class="btn btn-primary">Filter</button>
+        <form method="post" th:action="@{/account/collection/import}" class="mb-3">
+            <button type="submit" class="btn btn-outline-primary">Import your collection from Rebrickable</button>
         </form>
-        <table>
+        <p th:if="${#lists.isEmpty(items)}">No items yet. Import your collection from Rebrickable above</p>
+        <ul class="nav nav-pills mb-3">
+            <li class="nav-item">
+                <a class="nav-link" th:classappend="${type == null} ? 'active' : ''"
+                   th:href="@{/account/collection}">All</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" th:classappend="${type == 'SET'} ? 'active' : ''"
+                th:href="@{/account/collection(type='SET')}">Sets</a>
+            </li>
+            <li class="nav-item">
+            <a class="nav-link" th:classappend="${type == 'PART'} ? 'active' : ''"
+                    th:href="@{/account/collection(type='PART')}">Parts</a>
+            </li>
+        </ul>
+        <form method="get" th:action="@{/account/collection}" th:if="${type != 'PART'}"
+              class="row g-2 align-items-end mb-3">
+            <input type="hidden" name="type" th:value="${type}" th:if="${type!=null}">
+            <div class="col-12 col-md-6">
+                <label for="theme" class="form-label">Theme</label>
+                <select id="theme" name="theme" class="form-select">
+                    <option value="">All themes</option>
+                    <option th:each="option : ${themes}" th:value="${option.id}" th:text="${option.label}"
+                            th:selected="${option.id == themeId}">Theme</option>
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-primary">Search</button>
+                <a class="btn btn-outline-secondary" th:href="@{/account/collection(type=${type})}"
+                   th:if="${themeId != null}">Clear</a>
+            </div>
+        </form>
+        <table class="table align-middle" th:unless="${#lists.isEmpty(items)}">
             <thead>
             <tr>
-                <th class="h-auto">Your owned LEGO sets</th>
+                <th scope="col">Type</th>
+                <th scope="col">Item</th>
+                <th scope="col">Color</th>
+                <th scope="col">Quantity and notes</th>
             </tr>
             </thead>
             <tbody>
             <tr th:each="item : ${items}">
                 <td th:text="${item.itemType}"></td>
                 <td th:text="${item.itemRef}"></td>
-                <td th:text="${item.colorId}"></td>
-                <td colspan="2">
-                    <form method="post" th:action="@{/account/collection/{id}(id=${item.id})}">
-                        <input type="number" name="quantity" min="1" th:value="${item.quantity}" required>
-                        <input type="text" name="notes" maxlength="200" th:value="${item.notes}">
+                <td th:text="${item.colorId==-1 ?'-': item.colorId}"></td>
+                <td>
+                    <form method="post" th:action="@{/account/collection/{id}(id=${item.id})}"
+                          class="d-flex gap-2">
+                        <input type="hidden" name="type" th:value="${type}" th:if="${type != null}">
+                        <input type="hidden" name="theme" th:value="${themeId}" th:if="${themeId != null}">
+                        <input type="number" name="quantity" min="1" th:value="${item.quantity}" required
+                               class="form-control form-control-sm" style="max-width: 6rem" aria-label="quantity">
+                        <input type="text" name="notes" maxlength="200" th:value="${item.notes}"
+                               class="form-control form-control-sm" placeholder="Notes" aria-label="notes">
                         <button type="submit" class="btn btn-sm btn-primary">Save</button>
                     </form>
                 </td>
             </tr>
             </tbody>
         </table>
-        <p th:if="${linked and #lists.isEmpty(items)}">No items yet. Import your collection from Rebrickable first.</p>
     </div>
 </main>
 </body>
