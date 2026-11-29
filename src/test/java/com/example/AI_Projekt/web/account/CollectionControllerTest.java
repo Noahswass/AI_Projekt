@@ -5,6 +5,7 @@ import com.example.AI_Projekt.rebrickable.RebrickableException;
 import com.example.AI_Projekt.service.catalog.CatalogService;
 import com.example.AI_Projekt.service.catalog.ThemeOption;
 import com.example.AI_Projekt.service.collection.CollectionImportService;
+import com.example.AI_Projekt.service.collection.CollectionRow;
 import com.example.AI_Projekt.service.collection.CollectionService;
 import com.example.AI_Projekt.service.collection.ImportResult;
 import com.example.AI_Projekt.service.collection.RebrickableNotLinkedException;
@@ -75,7 +76,7 @@ class CollectionControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("href=\"/account/settings\"")));
 
-        verify(collectionService, never()).listFor(any(), any(), any());
+        verify(collectionService, never()).rowsFor(any(), any(), any());
     }
 
     @Test
@@ -86,11 +87,11 @@ class CollectionControllerTest {
         falcon.setColorId(-1);
         falcon.setQuantity(2);
         when(collectionService.isLinked("anna")).thenReturn(true);
-        when(collectionService.listFor("anna", null, null)).thenReturn(List.of(falcon));
+        when(collectionService.rowsFor("anna", null, null)).thenReturn(List.of(rowOf(falcon)));
 
         mockMvc.perform(get("/account/collection").with(user("anna")))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("<td>75192-1</td>")))
+                .andExpect(content().string(containsString(">75192-1</span>")))
                 .andExpect(content().string(containsString("value=\"2\"")));   // quantity now lives in the edit form
     }
 
@@ -99,13 +100,13 @@ class CollectionControllerTest {
     @Test
     void typeParamIsPassedToTheService() throws Exception {
         when(collectionService.isLinked("anna")).thenReturn(true);
-        when(collectionService.listFor("anna", "PART", null)).thenReturn(List.of());
+        when(collectionService.rowsFor("anna", "PART", null)).thenReturn(List.of());
 
         mockMvc.perform(get("/account/collection").param("type", "PART").with(user("anna")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("href=\"/account/collection?type=SET\"")));
 
-        verify(collectionService).listFor("anna", "PART", null);
+        verify(collectionService).rowsFor("anna", "PART", null);
     }
 
     // PB-15 step 4: filter by theme
@@ -113,13 +114,13 @@ class CollectionControllerTest {
     @Test
     void themeParamIsParsedAndPassed() throws Exception {
         when(collectionService.isLinked("anna")).thenReturn(true);
-        when(collectionService.listFor("anna", null, 158)).thenReturn(List.of());
+        when(collectionService.rowsFor("anna", null, 158)).thenReturn(List.of());
 
         mockMvc.perform(get("/account/collection").param("theme", "158").with(user("anna")))
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("themeId", 158));
 
-        verify(collectionService).listFor("anna", null, 158);
+        verify(collectionService).rowsFor("anna", null, 158);
     }
 
     // PB-15 step 5: edit quantity and notes
@@ -165,7 +166,7 @@ class CollectionControllerTest {
     @Test
     void successFlashIsShownOnThePage() throws Exception {
         when(collectionService.isLinked("anna")).thenReturn(true);
-        when(collectionService.listFor("anna", null, null)).thenReturn(List.of());
+        when(collectionService.rowsFor("anna", null, null)).thenReturn(List.of());
 
         mockMvc.perform(get("/account/collection").with(user("anna")).flashAttr("success", "Saved."))
                 .andExpect(content().string(containsString("Saved.")));
@@ -174,12 +175,12 @@ class CollectionControllerTest {
     @Test
     void badThemeIsIgnoredNotAnError() throws Exception {
         when(collectionService.isLinked("anna")).thenReturn(true);
-        when(collectionService.listFor("anna", null, null)).thenReturn(List.of());
+        when(collectionService.rowsFor("anna", null, null)).thenReturn(List.of());
 
         mockMvc.perform(get("/account/collection").param("theme", "abc").with(user("anna")))
                 .andExpect(status().isOk());
 
-        verify(collectionService).listFor("anna", null, null);
+        verify(collectionService).rowsFor("anna", null, null);
     }
 
     // Collection page polish, step 1: a way in and a way out
@@ -198,7 +199,7 @@ class CollectionControllerTest {
     @Test
     void headingIsShownWhenLinkedToo() throws Exception {
         when(collectionService.isLinked("anna")).thenReturn(true);
-        when(collectionService.listFor("anna", null, null)).thenReturn(List.of());
+        when(collectionService.rowsFor("anna", null, null)).thenReturn(List.of());
 
         mockMvc.perform(get("/account/collection").with(user("anna")))
                 .andExpect(status().isOk())
@@ -214,7 +215,7 @@ class CollectionControllerTest {
     /** Renders the page for a linked user with an empty collection. */
     private String pageFor(String type) throws Exception {
         when(collectionService.isLinked("anna")).thenReturn(true);
-        when(collectionService.listFor(any(), any(), any())).thenReturn(List.of());
+        when(collectionService.rowsFor(any(), any(), any())).thenReturn(List.of());
         var request = get("/account/collection").with(user("anna"));
         if (type != null) {
             request = request.param("type", type);
@@ -278,9 +279,18 @@ class CollectionControllerTest {
         return item;
     }
 
+    /** A row the way the catalog would describe an item it doesn't know: number as name, no picture or colour. */
+    private static CollectionRow rowOf(CollectionItem item) {
+        return new CollectionRow(item, item.getItemRef(), null, null, null);
+    }
+
     private String pageWith(List<CollectionItem> items) throws Exception {
+        return pageWithRows(items.stream().map(CollectionControllerTest::rowOf).toList());
+    }
+
+    private String pageWithRows(List<CollectionRow> rows) throws Exception {
         when(collectionService.isLinked("anna")).thenReturn(true);
-        when(collectionService.listFor("anna", null, null)).thenReturn(items);
+        when(collectionService.rowsFor("anna", null, null)).thenReturn(rows);
         return mockMvc.perform(get("/account/collection").with(user("anna")))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
@@ -293,22 +303,46 @@ class CollectionControllerTest {
         return m.group();
     }
 
-    @Test
-    void tableHasBootstrapClassesAndFourColumnHeaders() throws Exception {
-        String html = pageWith(List.of(item(1, "SET", "75192-1", -1)));
+    // Step 7 replaced the step 3 table with cards; these check the cards
 
-        assertThat(html).containsPattern("<table[^>]*" + hasClass("table"));
-        assertThat(html).containsPattern("<table[^>]*" + hasClass("align-middle"));
-        assertThat(Pattern.compile("<th scope=\"col\">").matcher(html).results().count()).isEqualTo(4);
+    @Test
+    void cardShowsNamePictureAndPostsToItsOwnItem() throws Exception {
+        CollectionItem falcon = item(42, "SET", "75192-1", -1);
+        String html = pageWithRows(List.of(new CollectionRow(falcon, "Millennium Falcon", "https://img/falcon.jpg", null, null)));
+
+        assertThat(html).containsPattern("<div[^>]*" + hasClass("card"));
+        assertThat(html).contains("Millennium Falcon");
+        assertThat(html).containsPattern("<img[^>]*src=\"https://img/falcon.jpg\"");
+        assertThat(html).contains("action=\"/account/collection/42\"");
+        assertThat(html).doesNotContain("<table");
     }
 
     @Test
-    void setShowsADashAndPartShowsItsColour() throws Exception {
-        String html = pageWith(List.of(item(1, "SET", "75192-1", -1), item(2, "PART", "3001", 4)));
+    void cardWithoutPictureSaysSo() throws Exception {
+        String html = pageWith(List.of(item(1, "PART", "99999", 4)));
 
-        assertThat(html).doesNotContain("<td>-1</td>");
-        assertThat(html).containsPattern("<td>[—-]</td>");       // a dash for "no colour"
-        assertThat(html).contains("<td>4</td>");
+        assertThat(html).contains("No picture");
+        assertThat(html).doesNotContain("card-img-top");
+    }
+
+    @Test
+    void partShowsItsColourAndASetDoesNot() throws Exception {
+        String html = pageWithRows(List.of(
+                new CollectionRow(item(1, "SET", "75192-1", -1), "Millennium Falcon", null, null, null),
+                new CollectionRow(item(2, "PART", "3001", 4), "Brick 2 x 4", null, "Red", "C91A09")));
+
+        assertThat(html).containsPattern("colour-dot\"[^>]*style=\"background-color: ?#C91A09");
+        assertThat(html).contains(">Red</span>");
+        assertThat(Pattern.compile("<span class=\"colour-dot\"").matcher(html).results().count())
+                .as("one dot: only the part has a colour").isEqualTo(1);
+    }
+
+    @Test
+    void quantityInputShowsTheCurrentQuantity() throws Exception {
+        CollectionItem brick = item(7, "PART", "3001", 4);
+        brick.setQuantity(14);
+
+        assertThat(inputNamed(pageWith(List.of(brick)), "quantity")).contains("value=\"14\"");
     }
 
     @Test
@@ -323,10 +357,10 @@ class CollectionControllerTest {
     }
 
     @Test
-    void emptyCollectionShowsTheMessageButNoTable() throws Exception {
+    void emptyCollectionShowsTheMessageButNoCards() throws Exception {
         String html = pageWith(List.of());
 
-        assertThat(html).doesNotContain("<table");
+        assertThat(html).doesNotContain("row-cols-");
         assertThat(html).contains("No items yet");
     }
 
@@ -370,7 +404,7 @@ class CollectionControllerTest {
     @Test
     void rowFormCarriesTheCurrentFilters() throws Exception {
         when(collectionService.isLinked("anna")).thenReturn(true);
-        when(collectionService.listFor("anna", "SET", 158)).thenReturn(List.of(item(1, "SET", "75192-1", -1)));
+        when(collectionService.rowsFor("anna", "SET", 158)).thenReturn(List.of(rowOf(item(1, "SET", "75192-1", -1))));
 
         String html = mockMvc.perform(get("/account/collection").with(user("anna"))
                         .param("type", "SET").param("theme", "158"))

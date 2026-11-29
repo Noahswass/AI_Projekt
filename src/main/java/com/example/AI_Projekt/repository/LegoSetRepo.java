@@ -14,6 +14,8 @@ import java.util.Optional;
 public interface LegoSetRepo extends JpaRepository<LegoSet, Integer> {
     Optional<LegoSet> findByLegoSetNum(String setNum);
 
+    List<LegoSet> findByLegoSetNumIn(Collection<String> setNums);
+
     /**
      * Sets whose name or set number matches {@code pattern}, optionally limited to some themes.
      *
