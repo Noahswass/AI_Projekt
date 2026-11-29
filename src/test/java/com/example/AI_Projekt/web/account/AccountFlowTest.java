@@ -212,6 +212,13 @@ class AccountFlowTest {
     }
 
     @Test
+    void myPageLinksToTheCollection() throws Exception {
+        mockMvc.perform(get("/account").with(user("anna")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/account/collection\"")));
+    }
+
+    @Test
     void frontPageOffersLoginToAVisitorAndLogoutToAUser() throws Exception {
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())

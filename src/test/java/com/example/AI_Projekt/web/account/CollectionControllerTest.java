@@ -1,7 +1,14 @@
 package com.example.AI_Projekt.web.account;
 
 import com.example.AI_Projekt.entity.CollectionItem;
+import com.example.AI_Projekt.rebrickable.RebrickableException;
+import com.example.AI_Projekt.service.catalog.CatalogService;
+import com.example.AI_Projekt.service.catalog.ThemeOption;
+import com.example.AI_Projekt.service.collection.CollectionImportService;
 import com.example.AI_Projekt.service.collection.CollectionService;
+import com.example.AI_Projekt.service.collection.ImportResult;
+import com.example.AI_Projekt.service.collection.RebrickableNotLinkedException;
+import com.example.AI_Projekt.service.collection.RebrickableRelinkNeededException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -15,7 +22,11 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
@@ -44,6 +55,10 @@ class CollectionControllerTest {
     MockMvc mockMvc;
     @MockitoBean
     CollectionService collectionService;
+    @MockitoBean
+    CollectionImportService collectionImportService;
+    @MockitoBean
+    CatalogService catalogService;      // unstubbed it returns no themes, like an empty catalog
 
     @Test
     void anonymousIsSentToLogin() throws Exception {
@@ -165,5 +180,336 @@ class CollectionControllerTest {
                 .andExpect(status().isOk());
 
         verify(collectionService).listFor("anna", null, null);
+    }
+
+    // Collection page polish, step 1: a way in and a way out
+
+    @Test
+    void pageHasTheSiteHeaderAndHeadingWhenNotLinked() throws Exception {
+        when(collectionService.isLinked("anna")).thenReturn(false);
+
+        mockMvc.perform(get("/account/collection").with(user("anna")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("class=\"site-plate\"")))      // the shared header
+                .andExpect(content().string(containsString("href=\"/catalog/sets\"")))    // a way out
+                .andExpect(content().string(containsString("My collection</h1>")));
+    }
+
+    @Test
+    void headingIsShownWhenLinkedToo() throws Exception {
+        when(collectionService.isLinked("anna")).thenReturn(true);
+        when(collectionService.listFor("anna", null, null)).thenReturn(List.of());
+
+        mockMvc.perform(get("/account/collection").with(user("anna")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("My collection</h1>")));
+    }
+
+    // Collection page polish, step 2: tabs with an active state, a filter that keeps the type
+
+    private static final String ALL = "/account/collection";
+    private static final String SETS = "/account/collection?type=SET";
+    private static final String PARTS = "/account/collection?type=PART";
+
+    /** Renders the page for a linked user with an empty collection. */
+    private String pageFor(String type) throws Exception {
+        when(collectionService.isLinked("anna")).thenReturn(true);
+        when(collectionService.listFor(any(), any(), any())).thenReturn(List.of());
+        var request = get("/account/collection").with(user("anna"));
+        if (type != null) {
+            request = request.param("type", type);
+        }
+        return mockMvc.perform(request)
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+    }
+
+    /** The whole opening <a ...> tag that links to exactly this href. */
+    private static String linkTo(String html, String href) {
+        Matcher m = Pattern.compile("<a\\b[^>]*href=\"" + Pattern.quote(href) + "\"[^>]*>").matcher(html);
+        assertThat(m.find()).as("a link to " + href).isTrue();
+        return m.group();
+    }
+
+    @Test
+    void allTabIsActiveWhenNoTypeIsChosen() throws Exception {
+        String html = pageFor(null);
+
+        assertThat(linkTo(html, ALL)).contains("active");
+        assertThat(linkTo(html, SETS)).doesNotContain("active");
+        assertThat(linkTo(html, PARTS)).doesNotContain("active");
+        assertThat(html).contains("id=\"theme\"");             // the theme filter shows on All
+        assertThat(html).doesNotContain("name=\"type\"");      // nothing to remember yet
+    }
+
+    @Test
+    void setsTabIsActiveAndTheFilterRemembersTheType() throws Exception {
+        String html = pageFor("SET");
+
+        assertThat(linkTo(html, SETS)).contains("active");
+        assertThat(linkTo(html, ALL)).doesNotContain("active");
+        assertThat(html).contains("id=\"theme\"");
+        assertThat(html).containsPattern("<input[^>]*name=\"type\"[^>]*value=\"SET\"");
+    }
+
+    @Test
+    void partsTabIsActiveAndHidesTheThemeFilter() throws Exception {
+        String html = pageFor("PART");
+
+        assertThat(linkTo(html, PARTS)).contains("active");
+        assertThat(linkTo(html, ALL)).doesNotContain("active");
+        assertThat(html).doesNotContain("id=\"theme\"");        // parts have no theme
+    }
+
+    // Collection page polish, step 3: a real table
+
+    /** A whole CSS class name, not part of a longer one (so "table-align-middle" is not "align-middle"). */
+    private static String hasClass(String name) {
+        return "class=\"[^\"]*(?<![\\w-])" + Pattern.quote(name) + "(?![\\w-])[^\"]*\"";
+    }
+
+    private static CollectionItem item(int id, String type, String ref, int colorId) {
+        CollectionItem item = new CollectionItem();
+        item.setId(id);
+        item.setItemType(type);
+        item.setItemRef(ref);
+        item.setColorId(colorId);
+        item.setQuantity(1);
+        return item;
+    }
+
+    private String pageWith(List<CollectionItem> items) throws Exception {
+        when(collectionService.isLinked("anna")).thenReturn(true);
+        when(collectionService.listFor("anna", null, null)).thenReturn(items);
+        return mockMvc.perform(get("/account/collection").with(user("anna")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+    }
+
+    /** The whole opening <input ...> tag with this name. */
+    private static String inputNamed(String html, String name) {
+        Matcher m = Pattern.compile("<input\\b[^>]*name=\"" + name + "\"[^>]*>").matcher(html);
+        assertThat(m.find()).as("an input named " + name).isTrue();
+        return m.group();
+    }
+
+    @Test
+    void tableHasBootstrapClassesAndFourColumnHeaders() throws Exception {
+        String html = pageWith(List.of(item(1, "SET", "75192-1", -1)));
+
+        assertThat(html).containsPattern("<table[^>]*" + hasClass("table"));
+        assertThat(html).containsPattern("<table[^>]*" + hasClass("align-middle"));
+        assertThat(Pattern.compile("<th scope=\"col\">").matcher(html).results().count()).isEqualTo(4);
+    }
+
+    @Test
+    void setShowsADashAndPartShowsItsColour() throws Exception {
+        String html = pageWith(List.of(item(1, "SET", "75192-1", -1), item(2, "PART", "3001", 4)));
+
+        assertThat(html).doesNotContain("<td>-1</td>");
+        assertThat(html).containsPattern("<td>[—-]</td>");       // a dash for "no colour"
+        assertThat(html).contains("<td>4</td>");
+    }
+
+    @Test
+    void editInputsAreStyledAndLabelled() throws Exception {
+        String html = pageWith(List.of(item(1, "SET", "75192-1", -1)));
+
+        for (String name : List.of("quantity", "notes")) {
+            String tag = inputNamed(html, name);
+            assertThat(tag).as(name).containsPattern(hasClass("form-control"));
+            assertThat(tag).as(name).containsPattern("aria-label=\"[^\"]+\"");
+        }
+    }
+
+    @Test
+    void emptyCollectionShowsTheMessageButNoTable() throws Exception {
+        String html = pageWith(List.of());
+
+        assertThat(html).doesNotContain("<table");
+        assertThat(html).contains("No items yet");
+    }
+
+    @Test
+    void narrowWidthRuleAndUnusedCssAreGone() throws Exception {
+        String html = pageWith(List.of());
+
+        assertThat(html).doesNotContain("max-width: 34rem");
+        assertThat(html).doesNotContain(".link-tile");
+        assertThat(html).contains(".link-status");              // still used by the not-linked block
+    }
+
+    // Collection page polish, step 4: Save keeps you where you were
+
+    @Test
+    void saveKeepsTypeAndThemeInTheRedirect() throws Exception {
+        mockMvc.perform(post("/account/collection/42").with(csrf()).with(user("anna"))
+                        .param("quantity", "3").param("type", "SET").param("theme", "158"))
+                .andExpect(redirectedUrl("/account/collection?type=SET&theme=158"))
+                .andExpect(flash().attributeExists("success"));
+    }
+
+    @Test
+    void failedSaveKeepsTheFiltersToo() throws Exception {
+        doThrow(new IllegalArgumentException("Quantity must be at least 1."))
+                .when(collectionService).update("anna", 42, 0, null);
+
+        mockMvc.perform(post("/account/collection/42").with(csrf()).with(user("anna"))
+                        .param("quantity", "0").param("type", "SET").param("theme", "158"))
+                .andExpect(redirectedUrl("/account/collection?type=SET&theme=158"))
+                .andExpect(flash().attribute("error", "Quantity must be at least 1."));
+    }
+
+    @Test
+    void badThemeAndBlankTypeAreDroppedFromTheRedirect() throws Exception {
+        mockMvc.perform(post("/account/collection/42").with(csrf()).with(user("anna"))
+                        .param("quantity", "3").param("type", " ").param("theme", "abc"))
+                .andExpect(redirectedUrl("/account/collection"));
+    }
+
+    @Test
+    void rowFormCarriesTheCurrentFilters() throws Exception {
+        when(collectionService.isLinked("anna")).thenReturn(true);
+        when(collectionService.listFor("anna", "SET", 158)).thenReturn(List.of(item(1, "SET", "75192-1", -1)));
+
+        String html = mockMvc.perform(get("/account/collection").with(user("anna"))
+                        .param("type", "SET").param("theme", "158"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        Matcher form = Pattern.compile("(?s)<form\\b[^>]*action=\"/account/collection/1\".*?</form>").matcher(html);   // item 1's row
+        assertThat(form.find()).as("a row form").isTrue();
+        assertThat(form.group()).containsPattern("<input[^>]*name=\"type\"[^>]*value=\"SET\"");
+        assertThat(form.group()).containsPattern("<input[^>]*name=\"theme\"[^>]*value=\"158\"");
+    }
+
+    // Collection page polish, step 5 part 1: the import endpoint
+
+    private static final String IMPORT = "/account/collection/import";
+
+    /** POSTs an import for anna and returns the error flash; fails unless it is a redirect back to the page. */
+    private String importErrorWhen(RuntimeException thrown) throws Exception {
+        doThrow(thrown).when(collectionImportService).importCollection("anna");   // doThrow: safe to re-stub
+        return (String) mockMvc.perform(post(IMPORT).with(csrf()).with(user("anna")))
+                .andExpect(redirectedUrl("/account/collection"))
+                .andExpect(flash().attributeExists("error"))
+                .andReturn().getFlashMap().get("error");
+    }
+
+    @Test
+    void importSuccessShowsBothCounts() throws Exception {
+        when(collectionImportService.importCollection("anna")).thenReturn(new ImportResult(12, 340));
+
+        String text = (String) mockMvc.perform(post(IMPORT).with(csrf()).with(user("anna")))
+                .andExpect(redirectedUrl("/account/collection"))
+                .andReturn().getFlashMap().get("success");
+
+        assertThat(text).contains("12").contains("340");
+    }
+
+    @Test
+    void importWhenNotLinkedSaysSo() throws Exception {
+        assertThat(importErrorWhen(new RebrickableNotLinkedException()))
+                .containsIgnoringCase("not linked");
+    }
+
+    @Test
+    void importWithRejectedTokenAsksToLinkAgain() throws Exception {
+        assertThat(importErrorWhen(new RebrickableRelinkNeededException()))
+                .containsIgnoringCase("again")
+                .doesNotContainIgnoringCase("not linked");
+    }
+
+    @Test
+    void importWhenRebrickableIsDownSaysTryLater() throws Exception {
+        assertThat(importErrorWhen(new RebrickableException("Rebrickable did not respond", 503, null)))
+                .containsIgnoringCase("try again")
+                .doesNotContainIgnoringCase("settings");             // relinking won't fix an outage
+    }
+
+    @Test
+    void aRealBugIsNotHiddenBehindAFriendlyMessage() {
+        doThrow(new NullPointerException("bug")).when(collectionImportService).importCollection("anna");
+
+        assertThatThrownBy(() -> mockMvc.perform(post(IMPORT).with(csrf()).with(user("anna"))))
+                .hasRootCauseInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void eachImportErrorHasItsOwnMessage() throws Exception {
+        String notLinked = importErrorWhen(new RebrickableNotLinkedException());
+        String relink = importErrorWhen(new RebrickableRelinkNeededException());
+        String down = importErrorWhen(new RebrickableException("Rebrickable did not respond", 503, null));
+
+        assertThat(List.of(notLinked, relink, down)).doesNotHaveDuplicates();
+    }
+
+    @Test
+    void importWithoutCsrfIsForbidden() throws Exception {
+        mockMvc.perform(post(IMPORT).with(user("anna")))
+                .andExpect(status().isForbidden());
+
+        verify(collectionImportService, never()).importCollection(any());
+    }
+
+    // Collection page polish, step 5 part 2: the import button
+
+    /** The whole <form ...> ... </form> that posts to the import URL, or null if there is none. */
+    private static String importForm(String html) {
+        Matcher m = Pattern.compile("(?s)<form\\b[^>]*action=\"" + IMPORT + "\"[^>]*>.*?</form>").matcher(html);
+        return m.find() ? m.group() : null;
+    }
+
+    @Test
+    void linkedPageHasAnImportFormWithCsrf() throws Exception {
+        String form = importForm(pageWith(List.of()));
+
+        assertThat(form).as("an import form").isNotNull();
+        assertThat(form).containsPattern("<form[^>]*method=\"post\"");
+        assertThat(form).contains("name=\"_csrf\"");                 // th:action added the token
+        assertThat(importButtonLabel(form)).containsIgnoringCase("import").containsIgnoringCase("Rebrickable");
+    }
+
+    /** The text on the import form's submit button. */
+    private static String importButtonLabel(String form) {
+        Matcher m = Pattern.compile("(?s)<button\\b[^>]*>(.*?)</button>").matcher(form);
+        assertThat(m.find()).as("a button in the import form").isTrue();
+        return m.group(1).trim();
+    }
+
+    @Test
+    void unlinkedPageHasNoImportForm() throws Exception {
+        when(collectionService.isLinked("anna")).thenReturn(false);
+
+        String html = mockMvc.perform(get("/account/collection").with(user("anna")))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(importForm(html)).isNull();
+    }
+
+    @Test
+    void emptyTextPointsAtTheImportButton() throws Exception {
+        String html = pageWith(List.of());
+        Matcher p = Pattern.compile("(?s)<p\\b[^>]*>\\s*No items yet.*?</p>").matcher(html);
+
+        assertThat(p.find()).as("a 'No items yet' paragraph").isTrue();
+        assertThat(p.group()).contains(importButtonLabel(importForm(html)));   // names the button word for word
+    }
+
+    @Test
+    void importButtonComesBeforeTheTabs() throws Exception {
+        String html = pageWith(List.of());
+
+        assertThat(html.indexOf("action=\"" + IMPORT + "\"")).isNotNegative()
+                .isLessThan(html.indexOf("nav-pills"));
+    }
+
+    @Test
+    void themeDropdownListsTheThemes() throws Exception {
+        when(catalogService.themeOptions()).thenReturn(List.of(new ThemeOption(158, "Star Wars")));
+
+        String html = pageWith(List.of());
+
+        assertThat(html).containsPattern("<option value=\"158\"[^>]*>Star Wars</option>");
     }
 }
