@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * PB-15 step 4: the theme query against a real (H2) database, so the join itself is tested.
- * Each test runs in a transaction that is rolled back afterwards.
+ * Each test runs in a transaction that is rolled back afterward.
  */
 @SpringBootTest
 @ActiveProfiles("test")

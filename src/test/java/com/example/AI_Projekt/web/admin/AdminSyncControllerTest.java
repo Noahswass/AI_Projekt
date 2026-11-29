@@ -3,9 +3,9 @@ package com.example.AI_Projekt.web.admin;
 import com.example.AI_Projekt.service.sync.SyncRunService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
@@ -25,7 +25,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** PB-07: only an ADMIN can start a sync, the form needs CSRF, and a second start is refused. */
@@ -38,7 +37,7 @@ class AdminSyncControllerTest {
 
     @Autowired
     MockMvc mockMvc;
-    @MockBean
+    @MockitoBean
     SyncRunService syncRunService;
 
     @Test
@@ -87,6 +86,6 @@ class AdminSyncControllerTest {
     void visitorIsSentToLogin() throws Exception {
         // As a browser; without Accept: text/html, HTTP Basic answers 401 instead of redirecting
         mockMvc.perform(get("/admin/sync").accept(MediaType.TEXT_HTML))
-                .andExpect(redirectedUrlPattern("**/login"));
+                .andExpect(redirectedUrl("/login"));
     }
 }

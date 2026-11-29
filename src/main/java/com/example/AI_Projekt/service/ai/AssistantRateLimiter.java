@@ -16,7 +16,7 @@ public class AssistantRateLimiter {
 
     private Bucket newBucket(int capacity){
         Bucket bucket = Bucket.builder()
-                .addLimit(Bandwidth.simple(capacity, rateLimitProperties.refillTime()))
+                .addLimit(Bandwidth.builder().capacity(capacity).refillGreedy(capacity, rateLimitProperties.refillTime()).build())
                 .build();
         return bucket;
     }
