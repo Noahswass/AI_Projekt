@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import static com.example.AI_Projekt.web.RequestParams.toInteger;
+
 @Controller
 @RequiredArgsConstructor
 public class CollectionController {
@@ -36,17 +38,20 @@ public class CollectionController {
         return "redirect:/account/collection";
     }
 
-   @GetMapping("/account/collection")
-    public String getAccountCollectionPage(Authentication authentication, Model model, @RequestParam(required = false) String type, @RequestParam(required = false) String theme) {
-       model.addAttribute("linked", collectionService.isLinked(authentication.getName()));
-       Integer themeId = toInteger(theme);
-       if (collectionService.isLinked(authentication.getName())) {
-           model.addAttribute("items",collectionService.rowsFor(authentication.getName(), type, themeId));
-           model.addAttribute("type",type);
-           model.addAttribute("themeId", themeId);
-           model.addAttribute("themes", catalogService.themeOptions());
-       }
-       return "account/collection";
+    @GetMapping("/account/collection")
+    public String getAccountCollectionPage(Authentication authentication, Model model,
+                                           @RequestParam(required = false) String type,
+                                           @RequestParam(required = false) String theme) {
+        boolean linked = collectionService.isLinked(authentication.getName());
+        model.addAttribute("linked", linked);
+        Integer themeId = toInteger(theme);
+        if (linked) {
+            model.addAttribute("items", collectionService.rowsFor(authentication.getName(), type, themeId));
+            model.addAttribute("type", type);
+            model.addAttribute("themeId", themeId);
+            model.addAttribute("themes", catalogService.themeOptions());
+        }
+        return "account/collection";
     }
 
     @PostMapping("/account/collection/{id}")
@@ -57,30 +62,16 @@ public class CollectionController {
                              @RequestParam(required = false) String type,
                              @RequestParam(required = false) String theme,
                              RedirectAttributes redirect) {
-       try {
-           collectionService.update(authentication.getName(), id, quantity, notes);
-           redirect.addFlashAttribute("success", "Item has been added to your collection");
-       } catch (IllegalArgumentException illArgEx) {
-           redirect.addFlashAttribute("error", illArgEx.getMessage());
-       }
-       if (type != null && !type.isBlank())
-           redirect.addAttribute("type", type);
-       if (toInteger(theme) != null)
-           redirect.addAttribute("theme", theme);
+        try {
+            collectionService.update(authentication.getName(), id, quantity, notes);
+            redirect.addFlashAttribute("success", "Item updated");
+        } catch (IllegalArgumentException illArgEx) {
+            redirect.addFlashAttribute("error", illArgEx.getMessage());
+        }
+        if (type != null && !type.isBlank())
+            redirect.addAttribute("type", type);
+        if (toInteger(theme) != null)
+            redirect.addAttribute("theme", theme);
         return "redirect:/account/collection";
     }
-
-    private Integer toInteger(String text) {
-        if (text == null || text.isBlank()) {
-            return null;
-        }
-        try {
-            return Integer.valueOf(text.trim());
-        } catch (NumberFormatException ex) {
-            return null;
-        }
-    }
-
-
-
 }

@@ -29,6 +29,7 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -545,5 +546,22 @@ class CollectionControllerTest {
         String html = pageWith(List.of());
 
         assertThat(html).containsPattern("<option value=\"158\"[^>]*>Star Wars</option>");
+    }
+
+    // Simplify review: two small bugs
+
+    @Test
+    void myPageButtonInTheHeaderHasTheOutlineStyle() throws Exception {
+        String html = pageWith(List.of());
+
+        // same Bootstrap class as Login / Register / Log out; a typo here is silently ignored by the browser
+        assertThat(html).containsPattern("<a class=\"[^\"]*\\bbtn-outline-light\\b[^\"]*\"[^>]*>My page</a>");
+    }
+
+    @Test
+    void saveSaysUpdatedNotAdded() throws Exception {
+        mockMvc.perform(post("/account/collection/42").with(csrf()).with(user("anna")).param("quantity", "2"))
+                .andExpect(flash().attributeExists("success"))
+                .andExpect(flash().attribute("success", not(containsString("added"))));
     }
 }
